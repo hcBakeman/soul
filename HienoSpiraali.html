@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <title>Eternal Silk - Non-Stop Immersion</title>
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+        canvas { display: block; filter: contrast(135%) saturate(180%) brightness(110%); }
+        .ui {
+            position: absolute; top: 20px; right: 20px;
+            background: rgba(0,0,0,0.95); padding: 25px; border-radius: 20px;
+            border: 1px solid rgba(0,255,150,0.4); color: #fff; font-family: 'Courier New', monospace;
+            width: 300px; display: none; z-index: 1000; box-shadow: 0 0 50px rgba(0,0,0,1);
+        }
+        input { width: 100%; background: #0a0a0a; border: 1px solid #333; color: #00ff96; padding: 12px; margin: 10px 0; font-size: 11px; border-radius: 5px; }
+        button { width: 100%; padding: 15px; background: #00ff96; border: none; font-weight: bold; cursor: pointer; color: #000; border-radius: 10px; transition: 0.3s; }
+        button:hover { background: #fff; transform: scale(1.02); }
+        .hint { position: absolute; bottom: 25px; left: 25px; color: rgba(0,255,150,0.25); font-size: 11px; letter-spacing: 6px; text-transform: uppercase; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div class="hint">ETERNAL FLOW ACTIVE | M = MENU | R = EVOLVE</div>
+
+    <div class="ui" id="gui">
+        <div style="font-size:12px; color:#00ff96; margin-bottom:15px; text-align:center; letter-spacing:3px;">UNIVERSAL SOUL</div>
+        <input type="text" id="seedInput" placeholder="Seed sequence...">
+        <button onclick="loadSeed()">ACTIVATE</button>
+        <button onclick="randomize()" style="margin-top:10px; background:#1a1a1a; color:#00ff96; border: 1px solid #00ff96;">REGENERATE</button>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let w, h, t = 0;
+        let menuVisible = false;
+
+        // "Sielun" parametrit - nämä eivät koskaan hypi, vaan liukuvat
+        let v = { complexity: 200, flow: 0.0005, vortex: 4, drift: 1.2, depth: 1.02, colorSeed: 180 };
+        let target = { ...v };
+
+        function resize() {
+            const dpr = window.devicePixelRatio || 1;
+            w = canvas.width = window.innerWidth * dpr;
+            h = canvas.height = window.innerHeight * dpr;
+            ctx.scale(dpr, dpr);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function randomize() {
+            target = {
+                complexity: 180 + Math.random() * 100,
+                flow: 0.0003 + Math.random() * 0.0007,
+                vortex: 1.5 + Math.random() * 7,
+                drift: 0.8 + Math.random() * 2.5,
+                depth: 1.015 + Math.random() * 0.015,
+                colorSeed: Math.random() * 360
+            };
+            document.getElementById('seedInput').value = btoa(JSON.stringify(target));
+        }
+
+        function loadSeed() {
+            try { target = JSON.parse(atob(document.getElementById('seedInput').value)); } catch(e) {}
+        }
+
+        function lerp(a, b, n) { return (1 - n) * a + n * b; }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'm') {
+                menuVisible = !menuVisible;
+                document.getElementById('gui').style.display = menuVisible ? 'block' : 'none';
+            }
+            if (e.key.toLowerCase() === 'r') randomize();
+        });
+
+        function draw() {
+            // Sulava arvojen päivitys (Inertia)
+            for (let key in v) v[key] = lerp(v[key], target[key], 0.015);
+            
+            // T on ajan jatkuvuus, ei sykäys
+            t += v.flow;
+            
+            // Ultra-pehmeä häivytys poistaa nykimisen tunteen
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+            ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+            
+            // Valon sekoitus (4K hohde)
+            ctx.globalCompositeOperation = 'screen'; 
+
+            ctx.save();
+            ctx.translate(window.innerWidth / 2, window.innerHeight / 2);
+
+            const maxDim = Math.max(window.innerWidth, window.innerHeight);
+
+            for (let i = 0; i < v.complexity; i++) {
+                // Sulava modulo-virtaus takaa äärettömyyden
+                let p = (i / v.complexity + (t * 2 % 1)) % 1;
+                let scale = Math.pow(v.depth, i) * p * 15;
+                
+                if (scale > maxDim * 1.6) continue;
+
+                ctx.save();
+                
+                // YLLÄTYKSELLISYYS: Monimutkainen kiertoliike, joka ei toista itseään
+                // Käytetään useita eri taajuuksia oskillaatioon
+                const orbital = t * 0.08;
+                const ripple = Math.sin(t * 0.3 + i * 0.02) * v.drift;
+                const wobble = Math.cos(t * 0.15 - i * 0.01) * (v.drift * 0.5);
+                ctx.rotate(i * 0.04 + orbital + ripple + wobble);
+
+                const hue = (v.colorSeed + i * 0.4 + t * 45) % 360;
+                // Pehmeä häivytys keskiössä ja reunoilla (Zero flick)
+                const alpha = Math.sin(p * Math.PI) * 0.22;
+                ctx.strokeStyle = `hsla(${hue}, 100%, 65%, ${alpha})`;
+                ctx.lineWidth = 0.35;
+
+                ctx.beginPath();
+                const pts = 120;
+                for (let j = 0; j <= pts; j++) {
+                    const ang = (j / pts) * Math.PI * 2;
+                    
+                    // NEURAL FLOW MATH: Mutkittelun jatkuvuus
+                    const f1 = Math.sin(ang * Math.floor(v.vortex) + t) * (scale * 0.1);
+                    const f2 = Math.cos(ang * 2.5 - t * 0.4) * (v.drift * 15);
+                    const r = scale + f1 + f2;
+                    
+                    // Bezier-vääristys ilman kovia kulmia
+                    const x = r * Math.cos(ang + f2 * 0.002);
+                    const y = r * Math.sin(ang + f1 * 0.002);
+
+                    if (j === 0) ctx.moveTo(x, y);
+                    else {
+                        const cx = x + Math.cos(ang + t * 0.5) * f1;
+                        const cy = y + Math.sin(ang + t * 0.5) * f2;
+                        ctx.quadraticCurveTo(cx, cy, x, y);
+                    }
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.restore();
+            requestAnimationFrame(draw);
+        }
+
+        randomize();
+        draw();
+    </script>
+</body>
+</html>
